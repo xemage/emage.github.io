@@ -1,0 +1,64 @@
+---
+/** Status indicator styled after HMI equipment states. */
+import { statusLabel } from '../lib/content';
+
+interface Props {
+  status: keyof typeof statusLabel;
+}
+const { status } = Astro.props;
+---
+
+<span class={`status ${status}`}><span class="dot" aria-hidden="true"></span>{statusLabel[status]}</span>
+
+<style>
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    flex: none;
+  }
+
+  /* Running: filled process blue. */
+  .active {
+    color: var(--process);
+  }
+  .active .dot {
+    background: currentColor;
+  }
+
+  /* Held: amber ring, the only use of the alarm colour. */
+  .paused {
+    color: #8a5a06;
+  }
+  .paused .dot {
+    border-color: var(--alarm);
+  }
+
+  /* Finished: solid dark square, like a stopped unit. */
+  .done {
+    color: var(--ink);
+  }
+  .done .dot {
+    border-radius: 1px;
+    background: currentColor;
+  }
+
+  /* Not built yet: hollow outline. */
+  .idea {
+    color: var(--muted);
+  }
+  .idea .dot {
+    border-style: dashed;
+  }
+</style>

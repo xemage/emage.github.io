@@ -1,0 +1,20 @@
+# Optional: the same site on GitLab Pages (gitlab.com or a self-hosted instance).
+# GitHub ignores this file; GitLab ignores .github/.
+image: node:22-alpine
+
+pages:
+  stage: deploy
+  cache:
+    key: npm
+    paths: [.npm/]
+  script:
+    - npm ci --cache .npm --prefer-offline
+    # CI_PAGES_URL is e.g. https://em-age.gitlab.io/emage-site
+    - export SITE_URL="$(echo "$CI_PAGES_URL" | sed -E 's#(https?://[^/]+).*#\1#')"
+    - export BASE_PATH="$(echo "$CI_PAGES_URL" | sed -E 's#https?://[^/]+##')/"
+    - npm run build
+    - rm -rf public && mv dist public
+  artifacts:
+    paths: [public]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

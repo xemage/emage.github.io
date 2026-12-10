@@ -1,0 +1,147 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import NoteList from '../../components/NoteList.astro';
+import { getProjects, getNotes, getRadar, url, fmtMonth } from '../../lib/content';
+import { topicById } from '../../data/topics';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { id: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const d = project.data;
+const notes = (await getNotes()).filter((n) => n.data.projects.includes(project.id));
+const radar = (await getRadar()).filter((r) => r.data.projects.includes(project.id));
+---
+
+<Base title={d.title} description={d.summary}>
+  <header class="wrap page-head">
+    <p class="back"><a href={url('/projects/')}>Projects</a></p>
+    <h1>{d.title}</h1>
+    <p class="lede">{d.summary}</p>
+  </header>
+
+  <div class="wrap layout">
+    <article class="prose">
+      <Content />
+    </article>
+
+    <aside class="facts" aria-label="Project facts">
+      <dl>
+        <div><dt>Status</dt><dd><Status status={d.status} /></dd></div>
+        <div><dt>Started</dt><dd>{fmtMonth(d.started)}</dd></div>
+        {d.updated && <div><dt>Last update</dt><dd>{fmtMonth(d.updated)}</dd></div>}
+        {d.stack.length > 0 && <div><dt>Stack</dt><dd>{d.stack.join(', ')}</dd></div>}
+        <div>
+          <dt>Topics</dt>
+          <dd>
+            {d.topics.map((t, i) => (
+              <>
+                {i > 0 && ', '}
+                <a href={url(`/topics/${t}/`)}>{topicById(t)?.title}</a>
+              </>
+            ))}
+          </dd>
+        </div>
+        {d.repo && <div><dt>Code</dt><dd><a href={d.repo}>{d.repo.replace(/^https:\/\//, '')}</a></dd></div>}
+        {d.link && <div><dt>Live</dt><dd><a href={d.link}>{d.link.replace(/^https:\/\//, '')}</a></dd></div>}
+        {!d.repo && <div><dt>Code</dt><dd class="meta">Private repository</dd></div>}
+      </dl>
+    </aside>
+  </div>
+
+  {
+    (notes.length > 0 || radar.length > 0) && (
+      <section class="wrap related">
+        <div class="section-head">
+          <h2>Related</h2>
+        </div>
+        <NoteList notes={notes} />
+        {radar.length > 0 && (
+          <ul class="radar-links">
+            {radar.map((r) => (
+              <li>
+                Radar: <a href={url(`/radar/${r.id}/`)}>{r.data.title}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .back {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-weight: 500;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) minmax(14rem, 18rem);
+    justify-content: space-between;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .facts {
+    position: sticky;
+    top: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.5rem 1rem;
+    font-size: 0.9375rem;
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  dl > div {
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  dl > div:last-child {
+    border-bottom: 0;
+  }
+
+  dt {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0.1rem 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .related {
+    margin-top: 4rem;
+  }
+
+  .radar-links {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+  }
+
+  @media (max-width: 56rem) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+
+    .facts {
+      position: static;
+      order: -1;
+    }
+  }
+</style>

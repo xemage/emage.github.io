@@ -1,0 +1,55 @@
+---
+import { render } from 'astro:content';
+import Entry from '../../layouts/Entry.astro';
+import { getRadar, getProjects, url, ringLabel, ringMeaning } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const entries = await getRadar();
+  return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const projects = (await getProjects()).filter((p) => d.projects.includes(p.id));
+---
+
+<Entry title={d.title} summary={d.summary} date={d.date} updated={d.updated} back={{ href: '/radar/', label: 'AI radar' }}>
+  <div slot="facts" class="verdict">
+    <p><strong>{ringLabel[d.ring]}</strong> <span class="meta">({d.kind})</span>. {ringMeaning[d.ring]}</p>
+    <p><strong>For my projects:</strong> {d.relevance}</p>
+    {
+      projects.length > 0 && (
+        <p>
+          <strong>Touches:</strong>{' '}
+          {projects.map((p, i) => (
+            <>
+              {i > 0 && ', '}
+              <a href={url(`/projects/${p.id}/`)}>{p.data.title}</a>
+            </>
+          ))}
+        </p>
+      )
+    }
+  </div>
+  <Content />
+</Entry>
+
+<style>
+  .verdict {
+    margin-top: 1.5rem;
+    max-width: var(--measure);
+    border-left: 3px solid var(--ink);
+    padding-left: 1rem;
+    font-size: 1rem;
+  }
+
+  .verdict p + p {
+    margin-top: 0.4rem;
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+</style>

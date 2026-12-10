@@ -1,0 +1,125 @@
+---
+import Base from '../layouts/Base.astro';
+import Trend from '../components/Trend.astro';
+import ProjectList from '../components/ProjectList.astro';
+import NoteList from '../components/NoteList.astro';
+import RadarList from '../components/RadarList.astro';
+import { site } from '../data/site';
+import { getProjects, getNotes, getRadar, url, fmtDate } from '../lib/content';
+
+const projects = (await getProjects()).filter((p) => p.data.featured || p.data.status === 'active').slice(0, 6);
+const notes = (await getNotes()).slice(0, 4);
+const radar = (await getRadar()).slice(0, 3);
+---
+
+<Base>
+  <section class="wrap hero">
+    <div class="intro">
+      <h1>Software for the space between plant data, infrastructure and AI agents.</h1>
+      <p class="lede">{site.intro}</p>
+    </div>
+    <aside class="now" aria-labelledby="now-title">
+      <h2 id="now-title">Now</h2>
+      <ul>
+        {site.now.items.map((i) => <li>{i}</li>)}
+      </ul>
+      <p class="meta">Updated {fmtDate(new Date(site.now.updated))}</p>
+    </aside>
+  </section>
+
+  <section class="wrap trend-wrap">
+    <Trend />
+  </section>
+
+  <section class="wrap block" aria-labelledby="projects-title">
+    <div class="section-head">
+      <h2 id="projects-title">Projects</h2>
+      <a href={url('/projects/')}>All projects</a>
+    </div>
+    <ProjectList projects={projects} />
+  </section>
+
+  <div class="wrap split">
+    <section aria-labelledby="notes-title">
+      <div class="section-head">
+        <h2 id="notes-title">Recent notes</h2>
+        <a href={url('/notes/')}>All notes</a>
+      </div>
+      <NoteList notes={notes} />
+    </section>
+    <section aria-labelledby="radar-title">
+      <div class="section-head">
+        <h2 id="radar-title">AI radar</h2>
+        <a href={url('/radar/')}>Full radar</a>
+      </div>
+      <RadarList entries={radar} />
+    </section>
+  </div>
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(16rem, 1fr);
+    gap: 2rem clamp(2rem, 5vw, 4.5rem);
+    align-items: end;
+    padding-block: clamp(3rem, 8vw, 5.5rem) 2.25rem;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 6.2vw, 4.4rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    max-width: 17ch;
+  }
+
+  .lede {
+    margin-top: 1.4rem;
+    max-width: 38rem;
+    font-size: 1.25rem;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .now {
+    border-left: 3px solid var(--process);
+    padding: 0.25rem 0 0.25rem 1.25rem;
+  }
+
+  .now h2 {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .now ul {
+    margin: 0 0 0.6rem;
+    padding-left: 1.1rem;
+    font-size: 1rem;
+  }
+
+  .now li + li {
+    margin-top: 0.4rem;
+  }
+
+  .trend-wrap {
+    margin-bottom: clamp(3rem, 7vw, 4.5rem);
+  }
+
+  .block {
+    margin-bottom: clamp(3rem, 7vw, 4.5rem);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem clamp(2rem, 5vw, 4rem);
+  }
+
+  @media (max-width: 56rem) {
+    .hero,
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

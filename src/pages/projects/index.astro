@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectList from '../../components/ProjectList.astro';
+import { getProjects } from '../../lib/content';
+
+const projects = await getProjects();
+const groups = [
+  { status: 'active', title: 'Running' },
+  { status: 'paused', title: 'On hold' },
+  { status: 'idea', title: 'Ideas' },
+  { status: 'done', title: 'Finished' },
+] as const;
+---
+
+<Base title="Projects" description="Things I build: agent tooling, data services, infrastructure automation.">
+  <header class="wrap page-head">
+    <h1>Projects</h1>
+    <p class="lede">
+      What I build, newest activity first. Most of it runs in Docker on my own homelab;
+      public code lives on GitHub and GitLab.
+    </p>
+  </header>
+  <div class="wrap">
+    {
+      groups.map((g) => {
+        const list = projects.filter((p) => p.data.status === g.status);
+        return (
+          list.length > 0 && (
+            <section class="group">
+              <div class="section-head">
+                <h2>{g.title}</h2>
+                <span class="meta">{list.length}</span>
+              </div>
+              <ProjectList projects={list} />
+            </section>
+          )
+        );
+      })
+    }
+  </div>
+</Base>
+
+<style>
+  .group + .group {
+    margin-top: 3.5rem;
+  }
+</style>

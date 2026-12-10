@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectList from '../../components/ProjectList.astro';
+import NoteList from '../../components/NoteList.astro';
+import RadarList from '../../components/RadarList.astro';
+import { topics } from '../../data/topics';
+import { getProjects, getNotes, getRadar, url } from '../../lib/content';
+
+export function getStaticPaths() {
+  return topics.map((topic) => ({ params: { id: topic.id }, props: { topic } }));
+}
+
+const { topic } = Astro.props;
+const projects = (await getProjects()).filter((p) => (p.data.topics as string[]).includes(topic.id));
+const notes = (await getNotes()).filter((n) => n.data.topic === topic.id);
+const radar = topic.id === 'ai' ? await getRadar() : [];
+const empty = projects.length + notes.length + radar.length === 0;
+---
+
+<Base title={topic.title} description={topic.description}>
+  <header class="wrap page-head">
+    <p class="back"><a href={url('/topics/')}>Topics</a></p>
+    <h1>{topic.title}</h1>
+    <p class="lede">{topic.description}</p>
+  </header>
+  <div class="wrap">
+    {
+      projects.length > 0 && (
+        <section class="group">
+          <div class="section-head"><h2>Projects</h2></div>
+          <ProjectList projects={projects} />
+        </section>
+      )
+    }
+    {
+      notes.length > 0 && (
+        <section class="group">
+          <div class="section-head"><h2>Notes</h2></div>
+          <NoteList notes={notes} showTopic={false} />
+        </section>
+      )
+    }
+    {
+      radar.length > 0 && (
+        <section class="group">
+          <div class="section-head">
+            <h2>AI radar</h2>
+            <a href={url('/radar/')}>Grouped by rating</a>
+          </div>
+          <RadarList entries={radar} />
+        </section>
+      )
+    }
+    {empty && <p>Nothing here yet. Add a note with <code>npm run new note "Title" {topic.id}</code>.</p>}
+  </div>
+</Base>
+
+<style>
+  .back {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-weight: 500;
+  }
+
+  .group + .group {
+    margin-top: 3.5rem;
+  }
+</style>

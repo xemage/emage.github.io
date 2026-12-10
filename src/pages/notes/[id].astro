@@ -1,0 +1,41 @@
+---
+import { render } from 'astro:content';
+import Entry from '../../layouts/Entry.astro';
+import { getNotes, getProjects, url } from '../../lib/content';
+import { topicById } from '../../data/topics';
+
+export async function getStaticPaths() {
+  const notes = await getNotes();
+  return notes.map((note) => ({ params: { id: note.id }, props: { note } }));
+}
+
+const { note } = Astro.props;
+const { Content } = await render(note);
+const d = note.data;
+const projects = (await getProjects()).filter((p) => d.projects.includes(p.id));
+const topic = topicById(d.topic);
+---
+
+<Entry title={d.title} summary={d.summary} date={d.date} updated={d.updated} back={{ href: '/notes/', label: 'Notes' }}>
+  <p slot="facts" class="meta facts">
+    Topic: <a href={url(`/topics/${d.topic}/`)}>{topic?.title}</a>
+    {projects.length > 0 && (
+      <>
+        <br />Project{projects.length > 1 ? 's' : ''}:{' '}
+        {projects.map((p, i) => (
+          <>
+            {i > 0 && ', '}
+            <a href={url(`/projects/${p.id}/`)}>{p.data.title}</a>
+          </>
+        ))}
+      </>
+    )}
+  </p>
+  <Content />
+</Entry>
+
+<style>
+  .facts {
+    margin-top: 0.25rem;
+  }
+</style>

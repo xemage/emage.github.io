@@ -1,0 +1,113 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { url, ringLabel } from '../lib/content';
+
+interface Props {
+  entries: CollectionEntry<'radar'>[];
+}
+const { entries } = Astro.props;
+---
+
+<ul class="radar" role="list">
+  {
+    entries.map((r) => (
+      <li>
+        <span class={`ring ${r.data.ring}`}>{ringLabel[r.data.ring]}</span>
+        <div>
+          <h3>
+            <a href={url(`/radar/${r.id}/`)}>{r.data.title}</a>
+          </h3>
+          <p>{r.data.summary}</p>
+          <p class="rel">
+            <span class="rel-label">For my projects:</span> {r.data.relevance}
+          </p>
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .radar {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0.25rem 1.25rem;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+  }
+
+  h3 {
+    font-size: 1.3rem;
+    margin-bottom: 0.25rem;
+  }
+
+  h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  h3 a:hover {
+    color: var(--process);
+    text-decoration: underline;
+  }
+
+  p {
+    max-width: 62ch;
+  }
+
+  .rel {
+    margin-top: 0.4rem;
+    font-size: 0.9875rem;
+    color: var(--muted);
+  }
+
+  .rel-label {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* Rings get progressively lighter the further from daily use. */
+  .ring {
+    justify-self: start;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    padding: 0.05rem 0.55rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--pen-5);
+  }
+
+  .adopt {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+
+  .trial {
+    background: var(--rule);
+    border-color: var(--rule);
+  }
+
+  .assess {
+    border-color: var(--muted);
+  }
+
+  .hold {
+    border-style: dashed;
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

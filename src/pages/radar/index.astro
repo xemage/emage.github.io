@@ -1,0 +1,71 @@
+---
+import Base from '../../layouts/Base.astro';
+import RadarList from '../../components/RadarList.astro';
+import { getRadar, ringLabel, ringMeaning } from '../../lib/content';
+
+const entries = await getRadar();
+const rings = ['adopt', 'trial', 'assess', 'hold'] as const;
+---
+
+<Base title="AI radar" description="AI tools, models and techniques, rated against my own projects.">
+  <header class="wrap page-head">
+    <h1>AI radar</h1>
+    <p class="lede">
+      AI tools, models and techniques I follow, each rated by what I actually do with it
+      and where it touches my own projects. Ratings change; the date on each entry says when I last looked.
+    </p>
+    <dl class="key">
+      {
+        rings.map((r) => (
+          <div>
+            <dt>{ringLabel[r]}</dt>
+            <dd>{ringMeaning[r]}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </header>
+  <div class="wrap">
+    {
+      rings.map((r) => {
+        const list = entries.filter((e) => e.data.ring === r);
+        return (
+          list.length > 0 && (
+            <section class="ring-group">
+              <div class="section-head">
+                <h2>{ringLabel[r]}</h2>
+                <span class="meta">{list.length}</span>
+              </div>
+              <RadarList entries={list} />
+            </section>
+          )
+        );
+      })
+    }
+  </div>
+</Base>
+
+<style>
+  .key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem 2rem;
+    margin: 2rem 0 0;
+    max-width: 60rem;
+    font-size: 0.9375rem;
+  }
+
+  .key dt {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  .key dd {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .ring-group + .ring-group {
+    margin-top: 3.5rem;
+  }
+</style>

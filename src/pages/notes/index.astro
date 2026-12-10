@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import NoteList from '../../components/NoteList.astro';
+import { getNotes, url } from '../../lib/content';
+import { topics } from '../../data/topics';
+
+const notes = await getNotes();
+const counts = Object.fromEntries(topics.map((t) => [t.id, notes.filter((n) => n.data.topic === t.id).length]));
+---
+
+<Base title="Notes" description="Write-ups of things I set up, investigated or learned.">
+  <header class="wrap page-head">
+    <h1>Notes</h1>
+    <p class="lede">
+      Write-ups of things I set up, investigated or learned, so I can find them again.
+      Newest first.
+    </p>
+    <nav class="filter" aria-label="Notes by topic">
+      <ul>
+        {
+          topics
+            .filter((t) => counts[t.id] > 0)
+            .map((t) => (
+              <li>
+                <a href={url(`/topics/${t.id}/`)}>{t.title}</a> <span class="meta">{counts[t.id]}</span>
+              </li>
+            ))
+        }
+      </ul>
+    </nav>
+  </header>
+  <div class="wrap">
+    <NoteList notes={notes} />
+  </div>
+</Base>
+
+<style>
+  .filter ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
+  }
+</style>

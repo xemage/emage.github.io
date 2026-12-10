@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { Content } from '../data/about.md';
+import { site } from '../data/site';
+---
+
+<Base title="About" description={site.description}>
+  <header class="wrap page-head">
+    <h1>About</h1>
+    <p class="lede">{site.description}</p>
+  </header>
+  <div class="wrap">
+    <div class="prose">
+      <Content />
+      <h2>Elsewhere</h2>
+      <ul>
+        {site.links.map((l) => <li><a href={l.href} rel="me">{l.label}</a></li>)}
+      </ul>
+    </div>
+  </div>
+</Base>

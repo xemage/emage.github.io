@@ -1,0 +1,88 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { url, fmtMonth, statusLabel, lastTouched } from '../lib/content';
+import Status from './Status.astro';
+
+interface Props {
+  projects: CollectionEntry<'projects'>[];
+}
+const { projects } = Astro.props;
+---
+
+<ul class="projects" role="list">
+  {
+    projects.map((p) => (
+      <li>
+        <Status status={p.data.status} />
+        <div class="body">
+          <h3>
+            <a href={url(`/projects/${p.id}/`)}>{p.data.title}</a>
+          </h3>
+          <p class="summary">{p.data.summary}</p>
+          {p.data.stack.length > 0 && <p class="stack">{p.data.stack.join(', ')}</p>}
+        </div>
+        <p class="when meta">
+          <span class="visually-hidden">{statusLabel[p.data.status]}, last updated </span>
+          {fmtMonth(lastTouched(p))}
+        </p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .projects {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr auto;
+    gap: 0.25rem 1.25rem;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+  }
+
+  h3 {
+    font-size: 1.3rem;
+  }
+
+  h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  h3 a:hover {
+    color: var(--process);
+    text-decoration: underline;
+  }
+
+  .summary {
+    margin-top: 0.25rem;
+    max-width: 60ch;
+  }
+
+  .stack {
+    margin-top: 0.35rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .when {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: 1fr auto;
+    }
+
+    .body {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+</style>

@@ -1,0 +1,277 @@
+---
+/**
+ * A historian-style trend of this site's own content: one pen per topic,
+ * cumulative entries per month. Lines are drawn in SVG; labels are HTML so
+ * they stay legible at any width.
+ */
+import { getTrend, fmtMonth } from '../lib/content';
+import { site } from '../data/site';
+
+const { months, pens } = await getTrend();
+const W = 1000;
+const H = 300;
+const n = Math.max(months.length, 2);
+const max = Math.max(1, ...pens.flatMap((p) => p.values));
+const yMax = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
+const x = (i: number) => (i / (n - 1)) * W;
+const y = (v: number) => H - (v / yMax) * H;
+
+// Step interpolation, as a historian draws discrete counts.
+const path = (values: number[]) => {
+  const vals = values.length === 1 ? [values[0], values[0]] : values;
+  let d = `M ${x(0)} ${y(vals[0])}`;
+  for (let i = 1; i < vals.length; i++) {
+    d += ` H ${x(i)} V ${y(vals[i])}`;
+  }
+  return d;
+};
+
+const yTicks = [0, 1, 2, 3, 4].map((k) => (yMax / 4) * k);
+const labelEvery = Math.max(1, Math.ceil(months.length / 6));
+const last = months.length - 1;
+const lastRegular = Math.floor(last / labelEvery) * labelEvery;
+const xLabels = months
+  .map((m, i) => ({ m, i }))
+  .filter(({ i }) =>
+    i === last
+      ? last - lastRegular === 0 || last - lastRegular >= labelEvery / 2 + 0.5
+      : i % labelEvery === 0,
+  );
+
+const tag = (id: string) => `${site.handle}.${id}.entries`.toUpperCase();
+const total = pens.reduce((s, p) => s + (p.values.at(-1) ?? 0), 0);
+---
+
+<figure class="trend" aria-labelledby="trend-caption">
+  <div class="trend-top">
+    <figcaption id="trend-caption">
+      What this site has collected so far, per topic
+    </figcaption>
+    <span class="range">
+      {months.length > 0 && `${fmtMonth(months[0])} to ${fmtMonth(months.at(-1)!)}`}
+    </span>
+  </div>
+
+  <div class="plot-frame">
+    <div class="y-axis" aria-hidden="true">
+      {yTicks.map((t) => <span style={`bottom:${(t / yMax) * 100}%`}>{t}</span>)}
+    </div>
+    <div class="plot">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Cumulative entries per topic, ${total} in total`}>
+        {yTicks.map((t) => <line class="grid" x1="0" x2={W} y1={y(t)} y2={y(t)} />)}
+        {months.map((_, i) => <line class="grid v" x1={x(i)} x2={x(i)} y1="0" y2={H} />)}
+        {
+          pens.map((p, k) => (
+            <path
+              class="pen"
+              d={path(p.values)}
+              style={`stroke:${p.pen}; animation-delay:${k * 120}ms`}
+              pathLength="1"
+            />
+          ))
+        }
+      </svg>
+      <div class="x-axis" aria-hidden="true">
+        {xLabels.map(({ m, i }) => (
+          <span class={i === 0 || i === last ? 'edge' : 'mid'} style={`left:${(i / (n - 1)) * 100}%;transform:translateX(${i === 0 ? '0' : i === last ? '-100%' : '-50%'})`}>{fmtMonth(m)}</span>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <table class="legend">
+    <caption class="visually-hidden">Current values</caption>
+    <thead>
+      <tr><th scope="col">Pen</th><th scope="col">Topic</th><th scope="col" class="num">Value</th></tr>
+    </thead>
+    <tbody>
+      {
+        pens.map((p) => (
+          <tr>
+            <td><span class="swatch" style={`background:${p.pen}`} /><code>{tag(p.id)}</code></td>
+            <td>{p.title}</td>
+            <td class="num">{p.values.at(-1) ?? 0}<span class="unit"> {(p.values.at(-1) ?? 0) === 1 ? 'entry' : 'entries'}</span></td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</figure>
+
+<style>
+  .trend {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1rem 1.25rem 0.5rem;
+  }
+
+  .trend-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  figcaption {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+
+  .range {
+    color: var(--muted);
+  }
+
+  .plot-frame {
+    display: grid;
+    grid-template-columns: 1.75rem 1fr;
+    gap: 0.5rem;
+  }
+
+  .y-axis {
+    position: relative;
+    height: clamp(170px, 26vw, 260px);
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .y-axis span {
+    position: absolute;
+    right: 0;
+    transform: translateY(50%);
+  }
+
+  .plot {
+    position: relative;
+    padding-bottom: 1.6rem;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: clamp(170px, 26vw, 260px);
+    background: var(--plot);
+    border: 1px solid var(--rule-soft);
+    overflow: visible;
+  }
+
+  .grid {
+    stroke: var(--rule-soft);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .grid.v {
+    stroke-dasharray: 2 4;
+  }
+
+  .pen {
+    fill: none;
+    stroke-width: 2.25;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) forwards;
+  }
+
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pen {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .x-axis {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.4rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .x-axis span {
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  .legend {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .legend th {
+    text-align: left;
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--rule);
+    padding: 0.3rem 0.5rem 0.3rem 0;
+  }
+
+  .legend td {
+    padding: 0.35rem 0.5rem 0.35rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  .legend tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .legend .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .legend td.num {
+    font-weight: 600;
+  }
+
+  .unit {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 1.1rem;
+    height: 3px;
+    vertical-align: middle;
+    margin-right: 0.6rem;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+
+  @media (max-width: 34rem) {
+    .legend th:nth-child(2),
+    .legend td:nth-child(2) {
+      display: none;
+    }
+
+    code {
+      font-size: 0.75rem;
+    }
+
+    .x-axis .mid {
+      display: none;
+    }
+  }
+</style>

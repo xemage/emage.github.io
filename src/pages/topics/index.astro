@@ -1,0 +1,92 @@
+---
+import Base from '../../layouts/Base.astro';
+import { topics } from '../../data/topics';
+import { getProjects, getNotes, getRadar, url } from '../../lib/content';
+
+const [projects, notes, radar] = await Promise.all([getProjects(), getNotes(), getRadar()]);
+const count = (id: string) => ({
+  projects: projects.filter((p) => (p.data.topics as string[]).includes(id)).length,
+  notes: notes.filter((n) => n.data.topic === id).length + (id === 'ai' ? radar.length : 0),
+});
+---
+
+<Base title="Topics" description="The areas I work on, follow and write about.">
+  <header class="wrap page-head">
+    <h1>Topics</h1>
+    <p class="lede">The areas this site is organised by. Every project, note and radar entry belongs to at least one.</p>
+  </header>
+  <div class="wrap">
+    <ul class="topics" role="list">
+      {
+        topics.map((t) => {
+          const c = count(t.id);
+          return (
+            <li>
+              <span class="pen" style={`background:${t.pen}`} aria-hidden="true" />
+              <div>
+                <h2><a href={url(`/topics/${t.id}/`)}>{t.title}</a></h2>
+                <p>{t.description}</p>
+              </div>
+              <p class="meta counts">
+                {c.projects} project{c.projects === 1 ? '' : 's'}, {c.notes} note{c.notes === 1 ? '' : 's'}
+              </p>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .topics {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr auto;
+    gap: 0.25rem 1.25rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+  }
+
+  .pen {
+    width: 1.5rem;
+    height: 3px;
+    transform: translateY(-0.35rem);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: 0.2rem;
+  }
+
+  h2 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  h2 a:hover {
+    color: var(--process);
+    text-decoration: underline;
+  }
+
+  .counts {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: 1.5rem 1fr;
+    }
+
+    .counts {
+      grid-column: 2;
+    }
+  }
+</style>

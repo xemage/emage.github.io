@@ -1,0 +1,83 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { url, fmtDate } from '../lib/content';
+import { topicById } from '../data/topics';
+
+interface Props {
+  notes: CollectionEntry<'notes'>[];
+  showTopic?: boolean;
+}
+const { notes, showTopic = true } = Astro.props;
+---
+
+<ul class="notes" role="list">
+  {
+    notes.map((n) => (
+      <li>
+        <time datetime={n.data.date.toISOString()} class="meta">{fmtDate(n.data.date)}</time>
+        <div>
+          <h3>
+            <a href={url(`/notes/${n.id}/`)}>{n.data.title}</a>
+          </h3>
+          <p>{n.data.summary}</p>
+          {showTopic && (
+            <p class="topic meta">
+              <a href={url(`/topics/${n.data.topic}/`)}>{topicById(n.data.topic)?.title}</a>
+            </p>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .notes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0.25rem 1.25rem;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+  }
+
+  time {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h3 {
+    font-size: 1.3rem;
+    margin-bottom: 0.25rem;
+  }
+
+  h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  h3 a:hover {
+    color: var(--process);
+    text-decoration: underline;
+  }
+
+  p {
+    max-width: 62ch;
+  }
+
+  .topic {
+    margin-top: 0.35rem;
+  }
+
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

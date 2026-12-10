@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/content';
+---
+
+<Base title="Page not found">
+  <header class="wrap page-head">
+    <h1>No signal on this address</h1>
+    <p class="lede">
+      The page you asked for doesn't exist or has moved. Start from the <a href={url('/')}>home page</a>
+      or browse <a href={url('/topics/')}>all topics</a>.
+    </p>
+  </header>
+</Base>
